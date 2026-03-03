@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CineDraft: Split-Screen Sync &amp; QC Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#1fc3f9", // Neon Cyan
+                        secondary: "#9bb3bb",
+                        accent: "#f59e0b", // Amber for warnings/recording
+                        "background-light": "#f5f8f8",
+                        "background-dark": "#0f1e23", // Dark teal/charcoal base
+                        "panel-dark": "#162429",
+                        "panel-border": "#27353a",
+                        "text-main": "#e2e8f0",
+                        "text-muted": "#94a3b8",
+                        success: "#10b981",
+                        error: "#ef4444",
+                    },
+                    fontFamily: {
+                        display: ["Space Grotesk", "sans-serif"],
+                        mono: ["JetBrains Mono", "monospace"],
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.125rem",
+                        lg: "0.25rem",
+                        xl: "0.5rem",
+                        full: "9999px",
+                    },
+                },
+            },
+        }
+    </script>
+<style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f1e23; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27353a; 
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3a4e55; 
+        }
+        .timecode-glow {
+            text-shadow: 0 0 10px rgba(31, 195, 249, 0.3);
+        }
+        .split-divider {
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+            cursor: col-resize;
+        }
+        .presence-avatar {
+            box-shadow: 0 0 0 2px #0f1e23;
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-text-main font-display h-screen flex flex-col overflow-hidden">
+<header class="flex shrink-0 items-center justify-between whitespace-nowrap border-b border-solid border-panel-border bg-[#111618] px-6 py-3 h-14 z-20">
+<div class="flex items-center gap-4 text-white">
+<div class="size-6 text-primary">
+<span class="material-symbols-outlined text-[24px]">compare</span>
+</div>
+<h2 class="text-white text-lg font-bold leading-tight tracking-wide">CineDraft QC</h2>
+</div>
+<div class="flex flex-1 justify-end gap-6 items-center">
+<div class="flex items-center gap-6 mr-4 hidden md:flex">
+<a class="text-secondary hover:text-white text-sm font-medium transition-colors" href="#">Projects</a>
+<a class="text-white text-sm font-medium border-b-2 border-primary pb-0.5" href="#">Sync Review</a>
+<a class="text-secondary hover:text-white text-sm font-medium transition-colors" href="#">Delivery</a>
+</div>
+<div class="flex gap-2 items-center">
+<div class="flex items-center gap-2 px-3 py-1 bg-accent/20 border border-accent/40 rounded text-accent text-xs font-mono uppercase tracking-wider animate-pulse">
+<span class="w-2 h-2 rounded-full bg-accent"></span>
+                    QC Session
+                </div>
+<button class="flex items-center justify-center rounded h-9 px-4 bg-primary hover:bg-cyan-400 text-background-dark text-sm font-bold tracking-wide transition-colors">
+                    Approve
+                </button>
+<button class="flex items-center justify-center rounded h-9 w-9 bg-panel-border hover:bg-[#3a4e55] text-white transition-colors">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<button class="flex items-center justify-center rounded h-9 w-9 bg-panel-border hover:bg-[#3a4e55] text-white transition-colors">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+</button>
+<div class="bg-center bg-no-repeat bg-cover rounded-full size-9 ml-2 border border-panel-border" data-alt="User Avatar" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuBcbk19GuYzAPdjar7YK-bIMrRD1N4txztVq7RSdpFj4Wy3zpJrfAFdGePB_ErMyezRg2HFshiAq_w2DPQH568Y42KayGC_z4rbpqg6lRrDWW8Kdgji61B_vfgwe_Ke3w9_R5edbPfwsy3eiRzauZJ3rO5vZVk5Cv4v2RX4iXKRI5WzWcirEe6LQaZfhyO8E1kK4O1LH3vcUpCg1r84_BnE0CSnvCEmYrzvFh6cDiiDcePbg9bH4maqMDYGYZOHR_fki32UEu7Law0");'></div>
+</div>
+</div>
+</header>
+<main class="flex flex-1 overflow-hidden">
+<aside class="w-16 flex flex-col items-center bg-[#111618] border-r border-panel-border py-4 gap-6 shrink-0 z-10">
+<div class="flex flex-col gap-4 w-full px-2">
+<div class="group relative flex justify-center">
+<button class="p-2 rounded text-secondary hover:text-white hover:bg-panel-border transition-colors">
+<span class="material-symbols-outlined">near_me</span>
+</button>
+<span class="absolute left-14 top-2 bg-black text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 pointer-events-none border border-panel-border">Select (V)</span>
+</div>
+<div class="group relative flex justify-center">
+<button class="p-2 rounded bg-primary text-background-dark shadow-[0_0_10px_rgba(31,195,249,0.4)] transition-colors">
+<span class="material-symbols-outlined">splitscreen</span>
+</button>
+<span class="absolute left-14 top-2 bg-black text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 pointer-events-none border border-panel-border">Split View</span>
+</div>
+<div class="group relative flex justify-center">
+<button class="p-2 rounded text-secondary hover:text-white hover:bg-panel-border transition-colors">
+<span class="material-symbols-outlined">loupe</span>
+</button>
+<span class="absolute left-14 top-2 bg-black text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 pointer-events-none border border-panel-border">Zoom QC</span>
+</div>
+<div class="h-px w-8 bg-panel-border mx-auto my-1"></div>
+<div class="group relative flex justify-center">
+<button class="p-2 rounded text-secondary hover:text-white hover:bg-panel-border transition-colors">
+<span class="material-symbols-outlined">flag</span>
+</button>
+<span class="absolute left-14 top-2 bg-black text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 pointer-events-none border border-panel-border">Flag Issue</span>
+</div>
+<div class="group relative flex justify-center">
+<button class="p-2 rounded text-accent hover:bg-accent/10 transition-colors">
+<span class="material-symbols-outlined">warning</span>
+</button>
+<span class="absolute left-14 top-2 bg-black text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 pointer-events-none border border-panel-border text-accent">QC Fail</span>
+</div>
+</div>
+</aside>
+<div class="flex flex-col flex-1 bg-[#090c0d] relative min-w-0">
+<div class="flex-1 relative bg-black overflow-hidden group/player select-none flex">
+<div class="relative w-1/2 h-full overflow-hidden border-r-2 border-primary/50">
+<div class="absolute inset-0 bg-cover bg-center" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCrPrk_W3q8lfBD1Ds3dOVdW4QVmzZ9csrhPozrF26yd5y_xK1pYCbE5Iczae0znE2z7FhqeOP_6ank0ibx5rfXxC7QWpMpXO13wH98PoyDojGasoUXitrXBa6itYBF0K3nF26IEPTF-BZXR00U77FJKwjc741gWCy4epF9ZysZ9YyhxQoy1fpKMnxTY0mOemZYRKlksc81gcryTZOAlMJKjREMzINrAYQLSsWSYtVRjZTnAHsGCQ6hRxlVL-oaWqorce8DxET855c'); filter: brightness(1.1) contrast(1.1);"></div>
+<div class="absolute top-4 left-4 bg-black/80 text-primary px-3 py-1.5 rounded text-xs font-bold font-mono border border-primary/30 flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+                        v12 - MASTER [4444 XQ]
+                    </div>
+<div class="absolute inset-0 pointer-events-none opacity-10 bg-[linear-gradient(rgba(255,255,255,0.1)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.1)_1px,transparent_1px)] bg-[size:100px_100px]"></div>
+</div>
+<div class="absolute left-1/2 top-0 bottom-0 w-1 bg-primary cursor-col-resize z-40 hover:w-1.5 transition-all shadow-[0_0_15px_rgba(31,195,249,0.5)] flex items-center justify-center">
+<div class="h-8 w-4 bg-primary rounded-full flex items-center justify-center shadow-lg -ml-[6px]">
+<span class="material-symbols-outlined text-[10px] text-black">drag_indicator</span>
+</div>
+</div>
+<div class="relative w-1/2 h-full overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCrPrk_W3q8lfBD1Ds3dOVdW4QVmzZ9csrhPozrF26yd5y_xK1pYCbE5Iczae0znE2z7FhqeOP_6ank0ibx5rfXxC7QWpMpXO13wH98PoyDojGasoUXitrXBa6itYBF0K3nF26IEPTF-BZXR00U77FJKwjc741gWCy4epF9ZysZ9YyhxQoy1fpKMnxTY0mOemZYRKlksc81gcryTZOAlMJKjREMzINrAYQLSsWSYtVRjZTnAHsGCQ6hRxlVL-oaWqorce8DxET855c'); filter: saturate(0.8);"></div>
+<div class="absolute top-4 right-4 bg-black/80 text-secondary px-3 py-1.5 rounded text-xs font-bold font-mono border border-panel-border flex items-center gap-2">
+<span class="material-symbols-outlined text-xs text-accent">warning</span>
+                        v11 - PROXY [H.264]
+                    </div>
+</div>
+<div class="absolute top-6 left-1/2 -translate-x-1/2 font-mono text-3xl font-bold text-white tracking-widest timecode-glow select-none z-30 drop-shadow-md bg-black/60 px-6 py-2 rounded border border-white/5 backdrop-blur-md">
+                    01:14:22:08
+                </div>
+<div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-4 bg-[#111618]/90 backdrop-blur-md px-6 py-3 rounded-full border border-white/10 opacity-0 group-hover/player:opacity-100 transition-opacity duration-300 z-30 shadow-2xl">
+<button class="text-white hover:text-primary transition-colors"><span class="material-symbols-outlined">skip_previous</span></button>
+<button class="text-white hover:text-primary transition-colors"><span class="material-symbols-outlined">fast_rewind</span></button>
+<button class="bg-white text-black rounded-full p-1 hover:scale-105 transition-transform"><span class="material-symbols-outlined text-[32px]">play_arrow</span></button>
+<button class="text-white hover:text-primary transition-colors"><span class="material-symbols-outlined">fast_forward</span></button>
+<button class="text-white hover:text-primary transition-colors"><span class="material-symbols-outlined">skip_next</span></button>
+</div>
+</div>
+<div class="h-72 bg-[#111618] border-t border-panel-border flex flex-col shrink-0 z-20">
+<div class="h-10 border-b border-panel-border flex items-center justify-between px-4 bg-[#161b1d]">
+<div class="flex items-center gap-4">
+<span class="text-xs font-mono text-secondary">SYNC: LOCKED</span>
+<div class="h-4 w-px bg-panel-border"></div>
+<span class="text-xs font-mono text-secondary">OFFSET: +0ms</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="flex -space-x-2 mr-4">
+<div class="w-6 h-6 rounded-full border-2 border-[#161b1d] bg-purple-600 text-[10px] flex items-center justify-center text-white" title="Sarah">S</div>
+<div class="w-6 h-6 rounded-full border-2 border-[#161b1d] bg-green-600 text-[10px] flex items-center justify-center text-white" title="Mike">M</div>
+<div class="w-6 h-6 rounded-full border-2 border-[#161b1d] bg-gray-600 text-[10px] flex items-center justify-center text-white">+2</div>
+</div>
+<button class="p-1 hover:text-white text-secondary transition-colors"><span class="material-symbols-outlined text-lg">zoom_out</span></button>
+<input class="w-24 h-1 bg-panel-border rounded-lg appearance-none cursor-pointer accent-primary" type="range"/>
+<button class="p-1 hover:text-white text-secondary transition-colors"><span class="material-symbols-outlined text-lg">zoom_in</span></button>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto overflow-x-hidden relative">
+<div class="absolute top-0 bottom-0 left-1/2 w-px bg-transparent z-40 flex flex-col items-center pointer-events-none -translate-x-1/2">
+<div class="absolute -top-1.5 w-3 h-3 bg-primary rotate-45 shadow-[0_0_10px_rgba(31,195,249,0.8)] z-50"></div>
+<div class="w-px h-full bg-primary shadow-[0_0_8px_rgba(31,195,249,0.6)]"></div>
+</div>
+<div class="absolute top-0 bottom-0 left-[45%] w-px bg-transparent z-30 flex flex-col items-center pointer-events-none opacity-80">
+<div class="absolute -top-3 -ml-6 bg-purple-600/90 text-[8px] text-white font-bold px-1.5 py-0.5 rounded shadow-sm z-50 whitespace-nowrap">Sarah</div>
+<div class="absolute -top-1.5 w-3 h-3 bg-purple-500 rotate-45 z-40"></div>
+<div class="w-px h-full bg-purple-500/50 border-l border-purple-500 border-dashed"></div>
+</div>
+<div class="absolute top-0 bottom-0 left-[62%] w-px bg-transparent z-30 flex flex-col items-center pointer-events-none opacity-60">
+<div class="absolute -top-3 -ml-6 bg-green-600/90 text-[8px] text-white font-bold px-1.5 py-0.5 rounded shadow-sm z-50 whitespace-nowrap">Mike</div>
+<div class="absolute -top-1.5 w-3 h-3 bg-green-500 rotate-45 z-40"></div>
+<div class="w-px h-full bg-green-500/50 border-l border-green-500 border-dashed"></div>
+</div>
+<div class="h-8 border-b border-panel-border bg-[#111618] flex items-end sticky top-0 z-20 w-full">
+<div class="flex w-full justify-between px-4 pb-1 font-mono text-[10px] text-secondary/50 select-none">
+<span>01:14:15</span><span>01:14:20</span><span>01:14:25</span><span>01:14:30</span><span>01:14:35</span>
+</div>
+<div class="absolute bottom-0 w-full h-2 bg-[linear-gradient(90deg,transparent_49%,#3a4e55_50%,transparent_51%)] bg-[length:20px_100%] opacity-30"></div>
+</div>
+<div class="h-14 border-b border-panel-border bg-[#161b1d] relative flex items-center group">
+<div class="w-32 shrink-0 bg-[#111618] border-r border-panel-border h-full flex items-center px-3 gap-2 z-10 sticky left-0 shadow-lg">
+<span class="material-symbols-outlined text-primary text-sm">video_file</span>
+<div class="flex flex-col">
+<span class="text-xs font-bold text-white">V12 MASTER</span>
+<span class="text-[9px] text-secondary font-mono">ProRes 4444</span>
+</div>
+</div>
+<div class="flex-1 h-10 mx-1 bg-[#27353a] rounded overflow-hidden relative">
+<div class="flex h-full w-full">
+<div class="flex-1 border-r border-white/5 bg-cover bg-center grayscale opacity-50" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBcbk19GuYzAPdjar7YK-bIMrRD1N4txztVq7RSdpFj4Wy3zpJrfAFdGePB_ErMyezRg2HFshiAq_w2DPQH568Y42KayGC_z4rbpqg6lRrDWW8Kdgji61B_vfgwe_Ke3w9_R5edbPfwsy3eiRzauZJ3rO5vZVk5Cv4v2RX4iXKRI5WzWcirEe6LQaZfhyO8E1kK4O1LH3vcUpCg1r84_BnE0CSnvCEmYrzvFh6cDiiDcePbg9bH4maqMDYGYZOHR_fki32UEu7Law0')"></div>
+<div class="flex-1 border-r border-white/5 bg-cover bg-center grayscale opacity-50" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCrPrk_W3q8lfBD1Ds3dOVdW4QVmzZ9csrhPozrF26yd5y_xK1pYCbE5Iczae0znE2z7FhqeOP_6ank0ibx5rfXxC7QWpMpXO13wH98PoyDojGasoUXitrXBa6itYBF0K3nF26IEPTF-BZXR00U77FJKwjc741gWCy4epF9ZysZ9YyhxQoy1fpKMnxTY0mOemZYRKlksc81gcryTZOAlMJKjREMzINrAYQLSsWSYtVRjZTnAHsGCQ6hRxlVL-oaWqorce8DxET855c')"></div>
+<div class="flex-1 border-r border-white/5 bg-cover bg-center grayscale opacity-50" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCrPrk_W3q8lfBD1Ds3dOVdW4QVmzZ9csrhPozrF26yd5y_xK1pYCbE5Iczae0znE2z7FhqeOP_6ank0ibx5rfXxC7QWpMpXO13wH98PoyDojGasoUXitrXBa6itYBF0K3nF26IEPTF-BZXR00U77FJKwjc741gWCy4epF9ZysZ9YyhxQoy1fpKMnxTY0mOemZYRKlksc81gcryTZOAlMJKjREMzINrAYQLSsWSYtVRjZTnAHsGCQ6hRxlVL-oaWqorce8DxET855c')"></div>
+<div class="flex-1 border-r border-white/5 bg-cover bg-center grayscale opacity-50" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCrPrk_W3q8lfBD1Ds3dOVdW4QVmzZ9csrhPozrF26yd5y_xK1pYCbE5Iczae0znE2z7FhqeOP_6ank0ibx5rfXxC7QWpMpXO13wH98PoyDojGasoUXitrXBa6itYBF0K3nF26IEPTF-BZXR00U77FJKwjc741gWCy4epF9ZysZ9YyhxQoy1fpKMnxTY0mOemZYRKlksc81gcryTZOAlMJKjREMzINrAYQLSsWSYtVRjZTnAHsGCQ6hRxlVL-oaWqorce8DxET855c')"></div>
+</div>
+<div class="absolute inset-0 bg-primary/5 pointer-events-none"></div>
+</div>
+</div>
+<div class="h-14 border-b border-panel-border bg-[#161b1d] relative flex items-center group">
+<div class="w-32 shrink-0 bg-[#111618] border-r border-panel-border h-full flex items-center px-3 gap-2 z-10 sticky left-0 shadow-lg">
+<span class="material-symbols-outlined text-secondary text-sm">video_settings</span>
+<div class="flex flex-col">
+<span class="text-xs font-bold text-secondary">V11 PROXY</span>
+<span class="text-[9px] text-secondary font-mono">H.264 2mbps</span>
+</div>
+</div>
+<div class="flex-1 h-10 mx-1 bg-[#27353a] rounded overflow-hidden relative">
+<div class="flex h-full w-full">
+<div class="flex-1 border-r border-white/5 bg-cover bg-center grayscale opacity-30" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBcbk19GuYzAPdjar7YK-bIMrRD1N4txztVq7RSdpFj4Wy3zpJrfAFdGePB_ErMyezRg2HFshiAq_w2DPQH568Y42KayGC_z4rbpqg6lRrDWW8Kdgji61B_vfgwe_Ke3w9_R5edbPfwsy3eiRzauZJ3rO5vZVk5Cv4v2RX4iXKRI5WzWcirEe6LQaZfhyO8E1kK4O1LH3vcUpCg1r84_BnE0CSnvCEmYrzvFh6cDiiDcePbg9bH4maqMDYGYZOHR_fki32UEu7Law0')"></div>
+<div class="flex-1 border-r border-white/5 bg-cover bg-center grayscale opacity-30" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCrPrk_W3q8lfBD1Ds3dOVdW4QVmzZ9csrhPozrF26yd5y_xK1pYCbE5Iczae0znE2z7FhqeOP_6ank0ibx5rfXxC7QWpMpXO13wH98PoyDojGasoUXitrXBa6itYBF0K3nF26IEPTF-BZXR00U77FJKwjc741gWCy4epF9ZysZ9YyhxQoy1fpKMnxTY0mOemZYRKlksc81gcryTZOAlMJKjREMzINrAYQLSsWSYtVRjZTnAHsGCQ6hRxlVL-oaWqorce8DxET855c')"></div>
+<div class="flex-1 border-r border-white/5 bg-cover bg-center grayscale opacity-30" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCrPrk_W3q8lfBD1Ds3dOVdW4QVmzZ9csrhPozrF26yd5y_xK1pYCbE5Iczae0znE2z7FhqeOP_6ank0ibx5rfXxC7QWpMpXO13wH98PoyDojGasoUXitrXBa6itYBF0K3nF26IEPTF-BZXR00U77FJKwjc741gWCy4epF9ZysZ9YyhxQoy1fpKMnxTY0mOemZYRKlksc81gcryTZOAlMJKjREMzINrAYQLSsWSYtVRjZTnAHsGCQ6hRxlVL-oaWqorce8DxET855c')"></div>
+<div class="flex-1 border-r border-white/5 bg-cover bg-center grayscale opacity-30" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCrPrk_W3q8lfBD1Ds3dOVdW4QVmzZ9csrhPozrF26yd5y_xK1pYCbE5Iczae0znE2z7FhqeOP_6ank0ibx5rfXxC7QWpMpXO13wH98PoyDojGasoUXitrXBa6itYBF0K3nF26IEPTF-BZXR00U77FJKwjc741gWCy4epF9ZysZ9YyhxQoy1fpKMnxTY0mOemZYRKlksc81gcryTZOAlMJKjREMzINrAYQLSsWSYtVRjZTnAHsGCQ6hRxlVL-oaWqorce8DxET855c')"></div>
+</div>
+<div class="absolute inset-0 bg-secondary/5 pointer-events-none"></div>
+</div>
+</div>
+<div class="h-10 border-b border-panel-border bg-[#161b1d] relative flex items-center group">
+<div class="w-32 shrink-0 bg-[#111618] border-r border-panel-border h-full flex items-center px-3 gap-2 z-10 sticky left-0 shadow-lg">
+<span class="material-symbols-outlined text-secondary text-sm">graphic_eq</span>
+<span class="text-xs font-bold text-secondary">A1 Dialogue</span>
+</div>
+<div class="flex-1 h-6 mx-1 bg-[#1a262b] rounded relative overflow-hidden">
+<svg class="w-full h-full text-green-500/40" preserveAspectRatio="none" viewBox="0 0 100 100">
+<path d="M0 50 L2 40 L4 60 L6 45 L8 55 L10 50 L12 20 L14 80 L16 50 L20 50 L22 30 L24 70 L100 50" fill="none" stroke="currentColor" stroke-width="0.5" vector-effect="non-scaling-stroke"></path>
+</svg>
+</div>
+</div>
+<div class="h-8 border-b border-panel-border bg-[#161b1d] relative flex items-center group">
+<div class="w-32 shrink-0 bg-[#111618] border-r border-panel-border h-full flex items-center px-3 gap-2 z-10 sticky left-0 shadow-lg">
+<span class="material-symbols-outlined text-secondary text-sm">comment</span>
+<span class="text-xs font-bold text-secondary">QC Notes</span>
+</div>
+<div class="flex-1 h-full relative">
+<div class="absolute top-1 left-[30%] w-2 h-2 rounded-full bg-error ring-2 ring-error/30 cursor-pointer hover:scale-125 transition-transform" title="QC Fail: Pixelation"></div>
+<div class="absolute top-1 left-[50%] w-2 h-2 rounded-full bg-accent ring-2 ring-accent/30 cursor-pointer hover:scale-125 transition-transform" title="Warning: Levels"></div>
+</div>
+</div>
+</div>
+</div>
+<aside class="w-80 bg-[#111618] border-l border-panel-border flex flex-col shrink-0 z-10">
+<div class="flex border-b border-panel-border">
+<button class="flex-1 py-3 text-xs font-bold text-secondary hover:text-white transition-colors">MARKERS</button>
+<button class="flex-1 py-3 text-xs font-bold text-white border-b-2 border-primary bg-[#162429]">METADATA &amp; QC</button>
+</div>
+<div class="flex-1 overflow-y-auto p-4 flex flex-col gap-6">
+<div class="flex flex-col gap-3">
+<h3 class="text-white text-sm font-bold uppercase tracking-wider flex items-center gap-2">
+<span class="material-symbols-outlined text-base text-primary">analytics</span> Bitrate Analysis
+                    </h3>
+<div class="bg-[#162429] border border-panel-border rounded p-3 flex flex-col gap-3">
+<div class="flex justify-between items-center text-xs">
+<span class="text-white font-bold">V12 Master</span>
+<span class="text-primary font-mono">480 Mbps</span>
+</div>
+<div class="w-full h-1 bg-black rounded-full overflow-hidden">
+<div class="h-full bg-primary w-[85%]"></div>
+</div>
+<div class="flex justify-between items-center text-xs mt-1">
+<span class="text-secondary font-bold">V11 Proxy</span>
+<span class="text-secondary font-mono">8 Mbps</span>
+</div>
+<div class="w-full h-1 bg-black rounded-full overflow-hidden">
+<div class="h-full bg-secondary w-[20%]"></div>
+</div>
+</div>
+</div>
+<div class="flex flex-col gap-3">
+<h3 class="text-white text-sm font-bold uppercase tracking-wider flex items-center gap-2">
+<span class="material-symbols-outlined text-base text-secondary">memory</span> Proxy Gen
+                    </h3>
+<div class="bg-[#162429] border border-panel-border rounded p-3 text-xs font-mono text-secondary space-y-2">
+<div class="flex justify-between">
+<span>Status:</span>
+<span class="text-success">COMPLETE</span>
+</div>
+<div class="flex justify-between">
+<span>Encoder:</span>
+<span class="text-white">ffmpeg 5.1</span>
+</div>
+<div class="flex justify-between">
+<span>Profile:</span>
+<span class="text-white">HD_PROXY_H264</span>
+</div>
+<div class="h-px bg-panel-border my-2"></div>
+<div class="text-[10px] opacity-70">
+                            &gt; frame=2400 fps=124 q=28.0 size=1420kB time=00:00:59.00 bitrate=2410.2kbits/s speed=5.2x
+                        </div>
+</div>
+</div>
+<div class="h-px bg-panel-border w-full"></div>
+<div class="flex flex-col gap-3">
+<h3 class="text-white text-sm font-bold uppercase tracking-wider flex items-center gap-2">
+<span class="material-symbols-outlined text-base text-accent">flag</span> Active Issues
+                    </h3>
+<div class="flex flex-col gap-2">
+<div class="flex bg-[#162429] border border-panel-border rounded overflow-hidden group hover:border-error/50 transition-colors p-2 gap-2 items-start">
+<div class="mt-0.5 w-2 h-2 rounded-full bg-error shrink-0"></div>
+<div class="flex-1 flex flex-col gap-1">
+<div class="flex justify-between items-start">
+<span class="text-white text-xs font-bold">Pixelation Artifacts</span>
+<span class="text-secondary font-mono text-[10px]">01:14:18:00</span>
+</div>
+<span class="text-secondary text-[10px]">Visible in Proxy, checking Master...</span>
+<div class="flex gap-1 mt-1">
+<span class="px-1 py-0.5 rounded bg-black border border-panel-border text-[9px] text-secondary">V11</span>
+<span class="px-1 py-0.5 rounded bg-black border border-panel-border text-[9px] text-secondary">V12</span>
+</div>
+</div>
+</div>
+<div class="flex bg-[#162429] border border-panel-border rounded overflow-hidden group hover:border-accent/50 transition-colors p-2 gap-2 items-start">
+<div class="mt-0.5 w-2 h-2 rounded-full bg-accent shrink-0"></div>
+<div class="flex-1 flex flex-col gap-1">
+<div class="flex justify-between items-start">
+<span class="text-white text-xs font-bold">Color Mismatch</span>
+<span class="text-secondary font-mono text-[10px]">01:14:22:08</span>
+</div>
+<span class="text-secondary text-[10px]">Black levels elevated in V12</span>
+<div class="flex gap-1 mt-1">
+<span class="px-1 py-0.5 rounded bg-black border border-panel-border text-[9px] text-secondary">V12 Only</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="p-4 border-t border-panel-border bg-[#162429]">
+<button class="w-full py-2 bg-success/10 hover:bg-success/20 text-success border border-success/50 rounded flex items-center justify-center gap-2 text-sm font-bold transition-all">
+<span class="material-symbols-outlined text-sm">check_circle</span>
+                    Mark QC Passed
+                </button>
+</div>
+</aside>
+</div></main>
+
+</body></html>
